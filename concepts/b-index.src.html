@@ -1,0 +1,316 @@
+<title>The Index</title>
+
+<style>
+  /* ------------------------------------------------------------------
+     Concept B — "The Index"
+     The crew list as the interface. Committed single-theme: this is
+     paper, deliberately — a call sheet, not a gallery. Every colour is
+     painted explicitly so it holds on either host theme.
+     ------------------------------------------------------------------ */
+  :root {
+    --paper:   #f3f3f1;   /* cool paper, not cream */
+    --ink:     #17181a;
+    --muted:   #6e7074;
+    --faint:   #a3a5a8;
+    --rule:    #d9d9d6;
+    --hi:      #e9e9e6;
+
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas,
+            "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica,
+            Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .sheet {
+    max-width: 78rem;
+    margin: 0 auto;
+    padding: clamp(2.5rem, 9vh, 6rem) clamp(1.25rem, 5vw, 4rem)
+             clamp(3rem, 10vh, 7rem);
+    display: grid;
+    gap: clamp(2.5rem, 7vh, 4.5rem);
+  }
+
+  header h1 {
+    margin: 0 0 0.65rem;
+    font-size: clamp(1.35rem, 4vw, 1.9rem);
+    font-weight: 400;
+    letter-spacing: -0.015em;
+  }
+
+  header p {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .layout {
+    display: grid;
+    gap: clamp(2rem, 5vw, 3.5rem);
+  }
+
+  @media (min-width: 62rem) {
+    .layout { grid-template-columns: 1fr 22rem; align-items: start; }
+  }
+
+  /* ---- the list ---- */
+  ol { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+
+  .row {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 3.4rem 1fr;
+    gap: 0.2rem 1rem;
+    align-items: baseline;
+    padding: 0.95rem 0.6rem 0.95rem 0;
+    border: 0;
+    border-bottom: 1px solid var(--rule);
+    background: none;
+    text-align: left;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    transition: background-color 0.18s ease, padding-left 0.18s ease;
+  }
+
+  /* Narrow: year and client on one line, credits beneath the client.
+     Wide: all three read across as a single call-sheet row. */
+  .yr { grid-area: 1 / 1; }
+  .cl { grid-area: 1 / 2; }
+  .cr { grid-area: 2 / 2; }
+
+  @media (min-width: 46rem) {
+    .row {
+      grid-template-columns: 3.4rem minmax(0, 13rem) minmax(0, 1fr);
+      gap: 1.5rem;
+      align-items: baseline;
+    }
+    .cr { grid-area: 1 / 3; }
+  }
+
+  .row:hover,
+  .row:focus-visible { background: var(--hi); padding-left: 0.6rem; outline: none; }
+  .row:focus-visible { box-shadow: inset 2px 0 0 var(--ink); }
+  .row[aria-expanded="true"] { background: var(--hi); padding-left: 0.6rem; }
+
+  .yr {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cl {
+    font-size: clamp(1rem, 2.6vw, 1.15rem);
+    letter-spacing: -0.005em;
+  }
+
+  .cr {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* ---- inline reveal (all screens) ---- */
+  .peek {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.42s cubic-bezier(0.22, 0.8, 0.3, 1);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .peek.open { grid-template-rows: 1fr; }
+  .peek > div { overflow: hidden; }
+
+  .peek img {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    display: block;
+    margin: 0.9rem 0 1.2rem;
+    background: var(--hi);
+  }
+
+  @media (min-width: 62rem) { .peek { display: none; } }
+
+  /* ---- sticky preview (wide only) ---- */
+  aside { display: none; }
+
+  @media (min-width: 62rem) {
+    aside {
+      display: block;
+      position: sticky;
+      top: clamp(2.5rem, 9vh, 6rem);
+    }
+
+    aside .plate {
+      aspect-ratio: 16 / 9;
+      background: var(--hi);
+      overflow: hidden;
+      position: relative;
+    }
+
+    aside img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    aside img.on { opacity: 1; }
+
+    aside p {
+      margin: 0.85rem 0 0;
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--faint);
+      min-height: 1.2em;
+    }
+  }
+
+  footer {
+    border-top: 1px solid var(--rule);
+    padding-top: 1.6rem;
+    display: grid;
+    grid-template-columns: 6rem 1fr;
+    gap: 0.7rem 1.5rem;
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  footer dt { color: var(--faint); }
+  footer dd { margin: 0; }
+  footer a { color: inherit; text-decoration: none; border-bottom: 1px solid var(--rule); }
+  footer a:hover, footer a:focus-visible { border-bottom-color: var(--ink); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .row, .peek, aside img { transition: none; }
+  }
+</style>
+
+<div class="sheet">
+
+  <header>
+    <h1>Christine Kohut</h1>
+    <p>Makeup &amp; Hair &middot; Toronto</p>
+  </header>
+
+  <div class="layout">
+    <ol id="list">
+      <li>
+        <button class="row" type="button" aria-expanded="false" data-img="christines96">
+          <span class="yr">2025</span>
+          <span class="cl">Prudential</span>
+          <span class="cr">Henry-Alex Rubin &middot; Smuggler</span>
+        </button>
+        <div class="peek"><div><img src="{{img:christines96:thumb}}" alt="" /></div></div>
+      </li>
+      <li>
+        <button class="row" type="button" aria-expanded="false" data-img="christines11">
+          <span class="yr">2025</span>
+          <span class="cl">[ Client ]</span>
+          <span class="cr">Director &middot; Production Company</span>
+        </button>
+        <div class="peek"><div><img src="{{img:christines11:thumb}}" alt="" /></div></div>
+      </li>
+      <li>
+        <button class="row" type="button" aria-expanded="false" data-img="christine_fall01">
+          <span class="yr">2024</span>
+          <span class="cl">[ Client ]</span>
+          <span class="cr">Director &middot; Production Company</span>
+        </button>
+        <div class="peek"><div><img src="{{img:christine_fall01:thumb}}" alt="" /></div></div>
+      </li>
+      <li>
+        <button class="row" type="button" aria-expanded="false" data-img="christine-1">
+          <span class="yr">2024</span>
+          <span class="cl">[ Client ]</span>
+          <span class="cr">Director &middot; Production Company</span>
+        </button>
+        <div class="peek"><div><img src="{{img:christine-1:thumb}}" alt="" /></div></div>
+      </li>
+      <li>
+        <button class="row" type="button" aria-expanded="false" data-img="christine_flower">
+          <span class="yr">2023</span>
+          <span class="cl">[ Client ]</span>
+          <span class="cr">Director &middot; Production Company</span>
+        </button>
+        <div class="peek"><div><img src="{{img:christine_flower:thumb}}" alt="" /></div></div>
+      </li>
+    </ol>
+
+    <aside aria-hidden="true">
+      <div class="plate">
+        <img data-k="christines96" src="{{img:christines96:thumb}}" alt="" />
+        <img data-k="christines11" src="{{img:christines11:thumb}}" alt="" />
+        <img data-k="christine_fall01" src="{{img:christine_fall01:thumb}}" alt="" />
+        <img data-k="christine-1" src="{{img:christine-1:thumb}}" alt="" />
+        <img data-k="christine_flower" src="{{img:christine_flower:thumb}}" alt="" />
+      </div>
+      <p id="plate-cap"></p>
+    </aside>
+  </div>
+
+  <footer>
+    <dt>Call</dt><dd><a href="tel:+14168285654">416 828 5654</a></dd>
+    <dt>More</dt><dd><a href="https://www.instagram.com/kohutbeauty/">Instagram</a></dd>
+  </footer>
+
+</div>
+
+<script>
+  const rows = [...document.querySelectorAll(".row")];
+  const plates = [...document.querySelectorAll("aside img")];
+  const cap = document.getElementById("plate-cap");
+
+  function show(key, label) {
+    plates.forEach((p) => p.classList.toggle("on", p.dataset.k === key));
+    if (cap) cap.textContent = label || "";
+  }
+
+  rows.forEach((row) => {
+    const peek = row.nextElementSibling;
+    const label = row.querySelector(".cl").textContent.trim();
+
+    row.addEventListener("click", () => {
+      const open = row.getAttribute("aria-expanded") === "true";
+      rows.forEach((r) => {
+        r.setAttribute("aria-expanded", "false");
+        r.nextElementSibling.classList.remove("open");
+      });
+      if (!open) {
+        row.setAttribute("aria-expanded", "true");
+        peek.classList.add("open");
+        show(row.dataset.img, label);
+      }
+    });
+
+    row.addEventListener("pointerenter", () => show(row.dataset.img, label));
+    row.addEventListener("focus", () => show(row.dataset.img, label));
+  });
+
+  // Open on the first piece so the page is never empty on the right.
+  show(rows[0].dataset.img, rows[0].querySelector(".cl").textContent.trim());
+</script>
