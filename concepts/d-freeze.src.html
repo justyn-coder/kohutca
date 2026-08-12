@@ -1,0 +1,392 @@
+<title>Freeze Frame</title>
+
+<script>
+  // The artifact wrapper owns <head>; guarantee a viewport regardless, or
+  // mobile lays this out at 980px and every vw unit is wrong.
+  (function ensureViewport() {
+    if (document.querySelector('meta[name="viewport"]')) return;
+    const m = document.createElement("meta");
+    m.name = "viewport";
+    m.content = "width=device-width, initial-scale=1, viewport-fit=cover";
+    document.head.appendChild(m);
+  })();
+</script>
+
+<style>
+  /* ------------------------------------------------------------------
+     Concept D — "Freeze Frame"
+     The work is motion, so the site is motion. But her craft is only
+     legible when you stop it: tap, the frame holds, the plate opens up
+     and pushes into the skin at the point you touched.
+     Committed single-theme dark — a screening room. Painted explicitly.
+     ------------------------------------------------------------------ */
+  :root {
+    --ground:     #000000;
+    --print:      #e9e6e1;
+    --credit:     #857f76;
+    --credit-dim: #46423c;
+    --rule:       rgba(233, 230, 225, 0.14);
+
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas,
+            "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica,
+            Arial, sans-serif;
+
+    --band: min(92vw, 1180px);
+    --slate-size: 0.68rem;
+    --ease: cubic-bezier(0.22, 0.75, 0.24, 1);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--print);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .reel {
+    position: fixed;
+    inset: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scroll-snap-type: y mandatory;
+    -webkit-overflow-scrolling: touch;
+    background: var(--ground);
+  }
+
+  .piece {
+    height: 100dvh;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: clamp(1rem, 3vh, 2rem);
+    padding: clamp(1.5rem, 6vh, 4rem) clamp(1rem, 4vw, 3rem);
+  }
+
+  /* The plate. Playing: a 16:9 band, the frame as it was composed.
+     Held: it opens taller and the media pushes in. Height and transform
+     both animate cheaply on the compositor. */
+  .plate {
+    position: relative;
+    flex: none;              /* a flex item with a set height still shrinks */
+    width: var(--band);
+    height: calc(var(--band) * 9 / 16);
+    overflow: hidden;
+    background: #050505;
+    cursor: zoom-in;
+    touch-action: pan-y;
+    transition: height 0.75s var(--ease);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .plate.held { cursor: zoom-out; height: min(70vh, 620px); }
+
+  /* The push-in is art direction, not wherever a thumb happened to land.
+     Four authored crops — the only four that show anything:
+
+       face   tight on the face, where natural skin lives
+       crown  top of the face and the hair
+       eyes   lashes, liner, brow
+       mouth  lips down through the jaw
+
+     Each piece declares the one that shows what she actually did on
+     that job. Tapping says "show me"; the destination is chosen. */
+  .plate                    { --fx: 50%; --fy: 42%; --fz: 1.75; }
+  .plate[data-detail="crown"] { --fx: 50%; --fy: 19%; --fz: 1.80; }
+  .plate[data-detail="eyes"]  { --fx: 50%; --fy: 32%; --fz: 2.40; }
+  .plate[data-detail="mouth"] { --fx: 50%; --fy: 66%; --fz: 2.20; }
+
+  .plate video,
+  .plate img.poster {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transform-origin: var(--fx) var(--fy);
+    transition: transform 0.75s var(--ease);
+  }
+
+  /* From a 1280-wide source into a band ~360 CSS px on a phone, these
+     land at or under 1:1 with device pixels — real detail, not a blur
+     of a blur. The eyes crop pushes hardest because it can. */
+  .plate.held video,
+  .plate.held img.poster { transform: scale(var(--fz)); }
+
+  /* Poster sits under the video: if WebM will not decode (older iOS),
+     the still shows and the whole gesture still works. */
+  .plate img.poster { z-index: 0; }
+  .plate video { z-index: 1; }
+  .plate.novid video { display: none; }
+
+  .plate::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    box-shadow: inset 0 0 0 1px var(--rule);
+    opacity: 0;
+    transition: opacity 0.5s ease;
+    pointer-events: none;
+  }
+
+  .plate.held::after { opacity: 1; }
+
+  /* Timecode — real data, read off the clip. It is how crew look at
+     footage, and it says "this is a frame from a film" without a word. */
+  .tc {
+    position: absolute;
+    z-index: 3;
+    right: 0.75rem;
+    bottom: 0.6rem;
+    font-family: var(--mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.16em;
+    color: rgba(233, 230, 225, 0.72);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+    font-variant-numeric: tabular-nums;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    pointer-events: none;
+  }
+
+  .plate.held .tc { opacity: 1; }
+
+  .slate {
+    width: var(--band);
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    gap: 0.45rem 1.15rem;
+    font-family: var(--mono);
+    font-size: var(--slate-size);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .client { grid-area: 1 / 1; color: var(--print); }
+  .count  { grid-area: 1 / 2; color: var(--credit-dim); font-variant-numeric: tabular-nums; }
+  .crew   {
+    grid-area: 2 / 1 / 2 / -1;
+    color: var(--credit);
+    letter-spacing: 0.1em;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+  }
+
+  .piece.open .crew { opacity: 1; }
+
+  @media (min-width: 46rem) {
+    .slate { grid-template-columns: auto 1fr auto; }
+    .crew  { grid-area: 1 / 2; }
+    .count { grid-area: 1 / 3; }
+  }
+
+  .hint {
+    position: fixed;
+    left: 50%;
+    bottom: clamp(1.2rem, 4vh, 2.5rem);
+    transform: translateX(-50%);
+    z-index: 6;
+    font-family: var(--mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--credit);
+    pointer-events: none;
+    transition: opacity 0.9s ease;
+  }
+
+  .hint.gone { opacity: 0; }
+
+  .end {
+    height: 100dvh;
+    scroll-snap-align: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2.5rem;
+    padding: clamp(2rem, 8vh, 5rem) clamp(1.5rem, 6vw, 4rem);
+    max-width: 46rem;
+  }
+
+  .end h1 {
+    margin: 0;
+    font-size: clamp(1.6rem, 5.2vw, 2.5rem);
+    font-weight: 400;
+    letter-spacing: -0.015em;
+  }
+
+  .end dl {
+    margin: 0;
+    display: grid;
+    grid-template-columns: 6.5rem 1fr;
+    gap: 0.75rem 1.5rem;
+    font-family: var(--mono);
+    font-size: var(--slate-size);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border-top: 1px solid var(--rule);
+    padding-top: 1.6rem;
+  }
+
+  .end dt { color: var(--credit-dim); }
+  .end dd { margin: 0; }
+  .end a {
+    color: inherit;
+    text-decoration: none;
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 0.15em;
+  }
+
+  .end a:hover, .end a:focus-visible { border-bottom-color: var(--print); }
+  .plate:focus-visible { outline: 1px solid var(--print); outline-offset: 4px; }
+  a:focus-visible { outline: 1px solid var(--print); outline-offset: 4px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .plate, .plate video, .plate img.poster, .crew, .tc, .hint { transition: none; }
+  }
+</style>
+
+<main class="reel" id="reel">
+
+  <section class="piece" data-i="1">
+    <div class="plate" data-detail="face" role="button" tabindex="0" aria-label="Prudential — tap to hold the frame">
+      <img class="poster" src="{{img:christines96:wide}}" alt="" />
+      <video muted loop playsinline preload="auto" src="{{vid:christines96}}"></video>
+      <span class="tc">00:00:00</span>
+    </div>
+    <p class="slate">
+      <span class="client">Prudential</span>
+      <span class="crew">Henry-Alex Rubin &middot; Smuggler</span>
+      <span class="count">01/03</span>
+    </p>
+  </section>
+
+  <section class="piece" data-i="2">
+    <div class="plate" data-detail="eyes" role="button" tabindex="0" aria-label="Tap to hold the frame">
+      <img class="poster" src="{{img:christines11:wide}}" alt="" />
+      <video muted loop playsinline preload="auto" src="{{vid:christines11}}"></video>
+      <span class="tc">00:00:00</span>
+    </div>
+    <p class="slate">
+      <span class="client">[ Client ]</span>
+      <span class="crew">Director &middot; Production Company</span>
+      <span class="count">02/03</span>
+    </p>
+  </section>
+
+  <section class="piece" data-i="3">
+    <div class="plate" data-detail="mouth" role="button" tabindex="0" aria-label="Tap to hold the frame">
+      <img class="poster" src="{{img:christine_fall01:wide}}" alt="" />
+      <video muted loop playsinline preload="auto" src="{{vid:christine_fall01}}"></video>
+      <span class="tc">00:00:00</span>
+    </div>
+    <p class="slate">
+      <span class="client">[ Client ]</span>
+      <span class="crew">Director &middot; Production Company</span>
+      <span class="count">03/03</span>
+    </p>
+  </section>
+
+  <section class="end">
+    <h1>Christine Kohut</h1>
+    <dl>
+      <dt>Makeup</dt><dd>&amp; Hair</dd>
+      <dt>Based</dt><dd>Toronto</dd>
+      <dt>Call</dt><dd><a href="tel:+14168285654">416 828 5654</a></dd>
+      <dt>More</dt><dd><a href="https://www.instagram.com/kohutbeauty/">Instagram</a></dd>
+    </dl>
+  </section>
+
+</main>
+
+<p class="hint" id="hint">Tap to hold a frame</p>
+
+<script>
+(() => {
+  const FPS = 24;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const hint = document.getElementById("hint");
+  let hinted = false;
+
+  const retire = () => { if (!hinted) { hinted = true; hint.classList.add("gone"); } };
+  setTimeout(retire, 7000);
+
+  const pad = (n) => String(n).padStart(2, "0");
+  const timecode = (t) =>
+    `${pad(Math.floor(t / 60))}:${pad(Math.floor(t % 60))}:${pad(Math.floor((t % 1) * FPS))}`;
+
+  document.querySelectorAll(".piece").forEach((piece) => {
+    const plate = piece.querySelector(".plate");
+    const video = piece.querySelector("video");
+    const tc = piece.querySelector(".tc");
+    let held = false;
+
+    // If the codec is unsupported the poster carries the page and the
+    // gesture still works — it just holds a still instead of a frame.
+    video.addEventListener("error", () => plate.classList.add("novid"), { once: true });
+
+    function hold() {
+      if (!video.paused) video.pause();
+      tc.textContent = timecode(video.currentTime || 0);
+      held = true;
+      plate.classList.add("held");
+      piece.classList.add("open");
+      retire();
+    }
+
+    function release() {
+      held = false;
+      plate.classList.remove("held");
+      piece.classList.remove("open");
+      if (piece.classList.contains("live") && !reduced) video.play().catch(() => {});
+    }
+
+    // Distinguish a tap from a scroll drag, or the reel becomes unusable.
+    let sx = 0, sy = 0, st = 0, moved = false;
+
+    plate.addEventListener("pointerdown", (e) => {
+      sx = e.clientX; sy = e.clientY; st = Date.now(); moved = false;
+    });
+
+    plate.addEventListener("pointermove", (e) => {
+      if (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10) moved = true;
+    });
+
+    plate.addEventListener("pointerup", () => {
+      if (moved || Date.now() - st > 500) return;
+      held ? release() : hold();
+    });
+
+    plate.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      held ? release() : hold();
+    });
+
+    // Exactly one clip decodes at a time — battery, heat, and data all
+    // depend on this being strict.
+    piece._io = new IntersectionObserver(
+      ([entry]) => {
+        piece.classList.toggle("live", entry.isIntersecting);
+        if (entry.isIntersecting) {
+          if (!held && !reduced) video.play().catch(() => {});
+        } else {
+          video.pause();
+          if (held) release();
+        }
+      },
+      { threshold: 0.6 }
+    );
+    piece._io.observe(piece);
+  });
+})();
+</script>

@@ -1,5 +1,17 @@
 <title>It Breathes</title>
 
+<script>
+  // The artifact wrapper owns <head>; guarantee a viewport regardless, or
+  // mobile lays this out at 980px and every vw unit is wrong.
+  (function ensureViewport() {
+    if (document.querySelector('meta[name="viewport"]')) return;
+    const m = document.createElement("meta");
+    m.name = "viewport";
+    m.content = "width=device-width, initial-scale=1, viewport-fit=cover";
+    document.head.appendChild(m);
+  })();
+</script>
+
 <style>
   /* ------------------------------------------------------------------
      Concept A — "It Breathes"

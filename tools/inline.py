@@ -30,6 +30,8 @@ MODES = {
 }
 
 TOKEN = re.compile(r"\{\{img:([A-Za-z0-9_\-]+):(wide|thumb|tall)\}\}")
+VIDTOKEN = re.compile(r"\{\{vid:([A-Za-z0-9_\-]+)\}\}")
+CLIPS = ROOT / "assets" / "clips"
 
 
 def find(name):
@@ -76,7 +78,14 @@ def main():
             data = base64.b64encode(cache[key]).decode()
             return f"data:image/jpeg;base64,{data}"
 
-        out_html = TOKEN.sub(sub, html)
+        def subvid(m):
+            p = CLIPS / f"{m.group(1)}.webm"
+            if not p.exists():
+                raise SystemExit(f"missing clip: {p}")
+            data = base64.b64encode(p.read_bytes()).decode()
+            return f"data:video/webm;base64,{data}"
+
+        out_html = VIDTOKEN.sub(subvid, TOKEN.sub(sub, html))
         out = CONCEPTS / src.name.replace(".src.html", ".html")
         out.write_text(out_html)
         kb = len(out_html.encode()) / 1024

@@ -1,0 +1,23 @@
+{
+  "name": "kohutca",
+  "version": "1.0.0",
+  "description": "Rebuild of Christine Kohut's site — makeup & hair artist, Toronto, commercial work.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/justyn-coder/kohutca.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/justyn-coder/kohutca/issues"
+  },
+  "homepage": "https://github.com/justyn-coder/kohutca#readme",
+  "dependencies": {
+    "playwright-core": "^1.62.1"
+  }
+}
