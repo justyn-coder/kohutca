@@ -1,3 +1,7 @@
 node_modules/
 .DS_Store
 .vercel/
+
+# Scratch output from review agents — screenshots and throwaway harnesses.
+# Anything worth keeping gets promoted into tools/.
+.audit/
